@@ -1,0 +1,149 @@
+<!-- Paint Quote Widget Script & HTML -->
+<div id="paintQuoteWidget" style="max-width: 800px; margin: auto; font-family: Arial, sans-serif;">
+  <h2>🎨 Get an Instant Interior Painting Quote</h2>
+
+  <!-- Dynamic Room Inputs -->
+  <div id="roomInputs"></div>
+  <button onclick="addRoom()" style="margin-bottom: 20px;">+ Add Room</button>
+
+  <hr>
+  <h3>Add-Ons:</h3>
+  <label><input type="checkbox" id="ceilings"> Include Ceilings (+10%)</label><br>
+  <label><input type="checkbox" id="trim"> Include Trim/Baseboards (+15%)</label><br>
+  <label><input type="checkbox" id="doors"> Include Doors & Frames (+5%)</label><br>
+  <label>
+    <input type="number" id="closets" placeholder="# of Closets" style="width: 100px;">
+    Closets ($25 each)
+  </label><br>
+
+  <hr>
+  <h3>Surcharges:</h3>
+  <label><input type="checkbox" id="smoker"> Smoker Household (+20%)</label><br>
+  <label><input type="checkbox" id="pets"> Pet Odor Present (+10%)</label><br>
+  <label><input type="checkbox" id="drywall"> Unpainted Drywall (+15%)</label><br>
+
+  <!-- Submit Button -->
+  <button onclick="generatePrintableQuote()" style="background-color: #007BFF; color: white; padding: 10px 20px; border: none; border-radius: 5px; margin-top: 20px;">Submit Quote</button>
+
+  <!-- Output Area -->
+  <div id="quoteResult" style="margin-top: 30px; padding: 20px; border: 1px solid #ccc; border-radius: 10px; display: none; background-color: #f9f9f9;"></div>
+</div>
+
+<script>
+  // Base rate per square foot
+  const RATE_PER_SQFT = 1.30;
+  let roomCount = 0;
+
+  // Add new room input fields
+  function addRoom() {
+    const container = document.getElementById("roomInputs");
+    const div = document.createElement("div");
+    div.className = "room-block";
+    div.style = "border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 8px;";
+
+    // Individual room layout
+    div.innerHTML = `
+      <h3>Room ${roomCount + 1}</h3>
+      <label>Room Name:
+        <input type="text" id="roomName-${roomCount}" placeholder="e.g., Bedroom 1" style="width: 100%; padding: 5px;">
+      </label><br><br>
+
+      <label>Length (ft):
+        <input type="number" id="length-${roomCount}" style="width: 100%; padding: 5px;">
+      </label><br><br>
+
+      <label>Width (ft):
+        <input type="number" id="width-${roomCount}" style="width: 100%; padding: 5px;">
+      </label><br><br>
+
+      <label>Ceiling Height (ft):
+        <input type="number" id="height-${roomCount}" value="8" style="width: 100%; padding: 5px;">
+      </label>
+    `;
+
+    container.appendChild(div);
+    roomCount++;
+  }
+
+  // Generate and display the printable quote
+  function generatePrintableQuote() {
+    let totalSqft = 0;
+    let roomBreakdown = "";
+
+    // Calculate total wall square footage
+    for (let i = 0; i < roomCount; i++) {
+      const name = document.getElementById(`roomName-${i}`).value || `Room ${i + 1}`;
+      const length = parseFloat(document.getElementById(`length-${i}`).value);
+      const width = parseFloat(document.getElementById(`width-${i}`).value);
+      const height = parseFloat(document.getElementById(`height-${i}`).value);
+
+      if (isNaN(length) || isNaN(width) || isNaN(height)) continue;
+
+      const wallSqft = 2 * height * (length + width);
+      totalSqft += wallSqft;
+
+      roomBreakdown += `<li><strong>${name}</strong>: ${wallSqft.toFixed(0)} sq ft</li>`;
+    }
+
+    // Add-ons multipliers
+    let addOnMultiplier = 1;
+    if (document.getElementById("ceilings").checked) addOnMultiplier += 0.10;
+    if (document.getElementById("trim").checked) addOnMultiplier += 0.15;
+    if (document.getElementById("doors").checked) addOnMultiplier += 0.05;
+
+    // Closet flat fee
+    const closets = parseInt(document.getElementById("closets").value) || 0;
+    const closetCost = closets * 25;
+
+    // Surcharge multipliers
+    let surchargeMultiplier = 1;
+    if (document.getElementById("smoker").checked) surchargeMultiplier += 0.20;
+    if (document.getElementById("pets").checked) surchargeMultiplier += 0.10;
+    if (document.getElementById("drywall").checked) surchargeMultiplier += 0.15;
+
+    // Total cost calculation
+    const baseTotal = totalSqft * RATE_PER_SQFT;
+    const totalWithAddOns = baseTotal * addOnMultiplier + closetCost;
+    const finalTotal = totalWithAddOns * surchargeMultiplier;
+
+    // Build printable HTML quote
+    const output = `
+      <h3 style="text-align: center;">🧾 Interior Painting Quote</h3>
+      <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+      <p><strong>Total Wall Sq. Ft.:</strong> ${totalSqft.toFixed(0)} sq ft</p>
+      <p><strong>Price per Sq. Ft.:</strong> $${RATE_PER_SQFT.toFixed(2)}</p>
+      <p><strong>Estimated Total:</strong> <span style="font-size: 1.5em; color: green;">$${finalTotal.toFixed(2)}</span></p>
+      <hr>
+      <h4>📌 Room Breakdown:</h4>
+      <ul>${roomBreakdown}</ul>
+
+      <h4>➕ Add-Ons:</h4>
+      <ul>
+        ${document.getElementById("ceilings").checked ? '<li>Ceilings Included</li>' : ''}
+        ${document.getElementById("trim").checked ? '<li>Trim/Baseboards Included</li>' : ''}
+        ${document.getElementById("doors").checked ? '<li>Doors & Frames Included</li>' : ''}
+        ${closets > 0 ? `<li>${closets} Closet(s): $${closetCost}</li>` : ''}
+      </ul>
+
+      <h4>⚠ Surcharges:</h4>
+      <ul>
+        ${document.getElementById("smoker").checked ? '<li>Smoker Household</li>' : ''}
+        ${document.getElementById("pets").checked ? '<li>Pet Odor Present</li>' : ''}
+        ${document.getElementById("drywall").checked ? '<li>Unpainted Drywall</li>' : ''}
+      </ul>
+
+      <p style="margin-top: 20px; font-style: italic;">* Final quote may vary after on-site inspection. This is an instant estimate only.</p>
+      <div style="text-align: center; margin-top: 20px;">
+        <button onclick="window.print()" style="background-color: #28a745; color: white; padding: 10px 15px; border: none; border-radius: 5px;">🖨 Print This Quote</button>
+      </div>
+    `;
+
+    // Display the result
+    const quoteDiv = document.getElementById("quoteResult");
+    quoteDiv.innerHTML = output;
+    quoteDiv.style.display = "block";
+  }
+
+  // Initialize with one room
+  addRoom();
+</script>
